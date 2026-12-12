@@ -6,11 +6,7 @@
     static maxDisks = 14;
 
     constructor(num) {
-      if (
-        !Number.isInteger(num) ||
-        num < Hanoi.minDisks ||
-        num > Hanoi.maxDisks
-      ) {
+      if (!Number.isInteger(num) || num < Hanoi.minDisks || num > Hanoi.maxDisks) {
         throw new RangeError('円盤の枚数が範囲外です。');
       }
       this.num = num;

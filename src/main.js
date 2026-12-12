@@ -71,9 +71,7 @@
     elems.buttonSpeedUp.addEventListener('click', fastForward);
     elems.buttonPrev.addEventListener('click', () => stepBy(-1));
     elems.buttonNext.addEventListener('click', () => stepBy(1));
-    elems.stepRange.addEventListener('input', () =>
-      seek(Number(elems.stepRange.value))
-    );
+    elems.stepRange.addEventListener('input', () => seek(Number(elems.stepRange.value)));
     document.addEventListener('keydown', keydown);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) setSpeed(0);
@@ -120,10 +118,7 @@
   function setSpeed(nextSpeed) {
     cancelFrame();
     speed = nextSpeed;
-    if (
-      (speed < 0 && hanoi.step === 0) ||
-      (speed > 0 && hanoi.step === hanoi.total)
-    ) {
+    if ((speed < 0 && hanoi.step === 0) || (speed > 0 && hanoi.step === hanoi.total)) {
       speed = 0;
     }
     updateControls();
@@ -178,20 +173,12 @@
   }
 
   function keydown(event) {
-    if (
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing
-    ) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) {
       return;
     }
     if (
       event.target instanceof Element &&
-      event.target.closest(
-        'input, textarea, select, button, a, summary, [contenteditable]:not([contenteditable="false"])'
-      )
+      event.target.closest('input, textarea, select, button, a, summary, [contenteditable]:not([contenteditable="false"])')
     ) {
       return;
     }
@@ -241,16 +228,11 @@
   function render() {
     for (let tower = 0; tower < hanoi.towers.length; tower++) {
       hanoi.towers[tower].forEach((disk, index) => {
-        elemRings[disk].setAttribute(
-          'x',
-          xPos[tower] - disk * ringWidthStep - barWidth / 2
-        );
+        elemRings[disk].setAttribute('x', xPos[tower] - disk * ringWidthStep - barWidth / 2);
         elemRings[disk].setAttribute('y', floorY - ringHeight * (index + 1));
       });
     }
-    const progress = `${hanoi.step.toLocaleString(
-      'ja-JP'
-    )} / ${hanoi.total.toLocaleString('ja-JP')}`;
+    const progress = `${hanoi.step.toLocaleString('ja-JP')} / ${hanoi.total.toLocaleString('ja-JP')}`;
     elems.stepInfo.textContent = progress;
     elems.stepRange.value = hanoi.step;
     elems.stepRange.setAttribute('aria-valuetext', `${progress} 手`);
@@ -266,10 +248,7 @@
         return `${towerNames[i]}：下から円盤${tower.join('、')}`;
       })
       .join('。');
-    elems.svg.setAttribute(
-      'aria-label',
-      `${hanoi.num}枚のハノイの塔、${hanoi.step}手目。${positions}`
-    );
+    elems.svg.setAttribute('aria-label', `${hanoi.num}枚のハノイの塔、${hanoi.step}手目。${positions}`);
     updateControls();
   }
 
@@ -295,7 +274,7 @@
         width: svgWidth,
         height: floorHeight,
         fill: '#aa8800',
-      })
+      }),
     );
     for (let i = 0; i < 3; i++) {
       elems.svg.appendChild(
@@ -305,7 +284,7 @@
           width: barWidth,
           height: floorY - 20,
           fill: '#aa8800',
-        })
+        }),
       );
       const label = svgElement('text', {
         x: xPos[i],
