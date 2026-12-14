@@ -77,6 +77,12 @@
       if (document.hidden) setSpeed(0);
     });
     window.addEventListener('pagehide', () => setSpeed(0));
+    // 履歴移動時にブラウザがスライダーだけを復元する場合がある。
+    window.addEventListener('pageshow', () => {
+      window.requestAnimationFrame(() => {
+        elems.stepRange.value = hanoi.step;
+      });
+    });
     reset(12);
   }
 
