@@ -49,6 +49,7 @@
 
   let hanoi;
   let speed = 0;
+  let pausedSpeed = 0;
   let frameId = null;
   let lastTime = null;
   let elapsed = 0;
@@ -71,12 +72,15 @@
     elems.buttonSpeedUp.addEventListener('click', fastForward);
     elems.buttonPrev.addEventListener('click', () => stepBy(-1));
     elems.buttonNext.addEventListener('click', () => stepBy(1));
+    elems.stepRange.addEventListener('pointerdown', (event) => {
+      if (event.button === 0 && event.isPrimary) pause();
+    });
     elems.stepRange.addEventListener('input', () => seek(Number(elems.stepRange.value)));
     document.addEventListener('keydown', keydown);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) setSpeed(0);
+      if (document.hidden) pause();
     });
-    window.addEventListener('pagehide', () => setSpeed(0));
+    window.addEventListener('pagehide', pause);
     // 履歴移動時にブラウザがスライダーだけを復元する場合がある。
     window.addEventListener('pageshow', () => {
       window.requestAnimationFrame(() => {
@@ -100,7 +104,7 @@
 
   function reset(num) {
     cancelFrame();
-    speed = 0;
+    speed = pausedSpeed = 0;
     hanoi = new app.Hanoi(num);
     elems.diskCount.textContent = num;
     elems.stepRange.max = hanoi.total;
@@ -123,6 +127,7 @@
 
   function setSpeed(nextSpeed) {
     cancelFrame();
+    if (nextSpeed !== 0) pausedSpeed = 0;
     speed = nextSpeed;
     if ((speed < 0 && hanoi.step === 0) || (speed > 0 && hanoi.step === hanoi.total)) {
       speed = 0;
@@ -131,13 +136,19 @@
     if (speed !== 0) frameId = window.requestAnimationFrame(animate);
   }
 
+  function pause() {
+    if (speed === 0) return;
+    pausedSpeed = speed;
+    setSpeed(0);
+  }
+
   function toggle() {
     if (speed !== 0) {
-      setSpeed(0);
+      pause();
       return;
     }
-    if (hanoi.step === hanoi.total) seek(0);
-    setSpeed(1);
+    if (hanoi.step === hanoi.total && pausedSpeed === 0) seek(0);
+    setSpeed(pausedSpeed || 1);
   }
 
   function rewind() {
@@ -154,7 +165,7 @@
 
   function seek(target) {
     cancelFrame();
-    speed = 0;
+    speed = pausedSpeed = 0;
     hanoi.seek(Math.max(0, Math.min(hanoi.total, target)));
     render();
   }
@@ -214,9 +225,21 @@
     elems.buttonNext.disabled = atEnd;
     elems.buttonSpeedDown.disabled = atStart || speed === -speedMax;
     elems.buttonSpeedUp.disabled = atEnd || speed === speedMax;
+    const reverse = (speed || pausedSpeed) < 0;
+    const move = hanoi.moves[reverse ? hanoi.step - 1 : hanoi.step];
+    if (move) {
+      const from = reverse ? move.to : move.from;
+      const to = reverse ? move.from : move.to;
+      elems.moveInfo.textContent = `次の手：円盤${move.disk}を ${towerNames[from]} → ${towerNames[to]}`;
+    } else {
+      elems.moveInfo.textContent = 'すべての円盤を右の棒へ移動しました。';
+    }
     let buttonText = '再生';
     let status = '停止中';
-    if (atEnd) {
+    if (pausedSpeed !== 0) {
+      buttonText = '再開';
+      status = '一時停止中';
+    } else if (atEnd) {
       buttonText = 'もう一度';
       status = '完了';
     }
@@ -242,12 +265,6 @@
     elems.stepInfo.textContent = progress;
     elems.stepRange.value = hanoi.step;
     elems.stepRange.setAttribute('aria-valuetext', `${progress} 手`);
-    let nextMove = 'すべての円盤を右の棒へ移動しました。';
-    if (hanoi.step < hanoi.total) {
-      const { disk, from, to } = hanoi.moves[hanoi.step];
-      nextMove = `次の手：円盤${disk}を ${towerNames[from]} → ${towerNames[to]}`;
-    }
-    elems.moveInfo.textContent = nextMove;
     const positions = hanoi.towers
       .map((tower, i) => {
         if (tower.length === 0) return `${towerNames[i]}：なし`;
