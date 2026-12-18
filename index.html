@@ -33,11 +33,11 @@
       <p class="intro">すべての円盤を、左の棒から右の棒へ。</p>
       <div class="settings">
         <div class="disk-controls" role="group" aria-label="円盤の枚数">
-          <button id="button-scale-down" type="button" aria-label="円盤を1枚減らす">−</button>
+          <button id="button-scale-down" type="button" tabindex="-1" aria-label="円盤を1枚減らす">−</button>
           <span>円盤 <strong id="disk-count">12</strong> 枚</span>
-          <button id="button-scale-up" type="button" aria-label="円盤を1枚増やす">＋</button>
+          <button id="button-scale-up" type="button" tabindex="-1" aria-label="円盤を1枚増やす">＋</button>
         </div>
-        <button id="button-reload" type="button">最初から</button>
+        <button id="button-reload" type="button" tabindex="-1">最初から</button>
       </div>
 
       <svg id="svg-board" viewBox="0 0 480 190" width="480" height="190" role="img" aria-label="ハノイの塔の盤面"></svg>
@@ -53,13 +53,13 @@
       <p id="move-info">次の手を表示します。</p>
 
       <div class="playback-controls" role="group" aria-label="再生の操作">
-        <button id="button-speeddown" type="button">早戻し</button>
-        <button id="button-toggle" class="primary" type="button">再生</button>
-        <button id="button-speedup" type="button">早送り</button>
+        <button id="button-speeddown" type="button" tabindex="-1">早戻し</button>
+        <button id="button-toggle" class="primary" type="button" tabindex="-1">再生</button>
+        <button id="button-speedup" type="button" tabindex="-1">早送り</button>
       </div>
       <div class="step-controls" role="group" aria-label="1手ずつの操作">
-        <button id="button-prev" type="button">1手戻す</button>
-        <button id="button-next" type="button">1手進む</button>
+        <button id="button-prev" type="button" tabindex="-1">1手戻す</button>
+        <button id="button-next" type="button" tabindex="-1">1手進む</button>
       </div>
       <p class="hint">早戻し・早送りは、連打や長押しで最大64倍速まで加速します。</p>
     </div>
@@ -87,7 +87,7 @@
       </table>
       <p>早戻し・早送り、円盤の増減、1手ずつの操作は、キーでもボタンでも長押しできます。</p>
       <p>一時停止中は「再開」で直前の方向と速度に戻ります。「早戻し」「早送り」を押すと、選んだ方向に1倍速で再生します。</p>
-      <p>スライダーを選択中は、矢印キーで手数を変更できます。<kbd>Tab</kbd> でボタンを選んだときは、<kbd>スペース</kbd> でそのボタンを押せます。</p>
+      <p>スライダーを選択中は、矢印キーで手数を変更できます。</p>
       <p>ページを離れると再生は一時停止します。</p>
     </details>
     <noscript><p>このページを使うには JavaScript を有効にしてください。</p></noscript>
