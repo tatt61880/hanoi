@@ -4,8 +4,13 @@
   class Hanoi {
     static minDisks = 2;
     static maxDisks = 14;
+    #progress = 0;
 
     constructor(num) {
+      this.setDiskCount(num);
+    }
+
+    setDiskCount(num) {
       if (!Number.isInteger(num) || num < Hanoi.minDisks || num > Hanoi.maxDisks) {
         throw new RangeError('円盤の枚数が範囲外です。');
       }
@@ -21,6 +26,11 @@
         addMoves(disk - 1, via, to, from);
       };
       addMoves(num, 0, 2, 1);
+
+      // n枚の各盤面を、進捗を2^n等分した区間に対応させる。
+      // 1枚減らすと2k手目と2k+1手目がともにk手目になる。完了時は最後の盤面を使う。
+      const step = Math.floor(this.#progress * (this.total + 1));
+      this.#moveTo(Math.min(step, this.total));
     }
 
     get total() {
@@ -31,6 +41,12 @@
       if (!Number.isInteger(target) || target < 0 || target > this.total) {
         throw new RangeError('手数が範囲外です。');
       }
+      // 枚数を変えるだけでは進捗を丸め直さず、元の枚数に戻したときに同じ手数を復元する。
+      this.#progress = target / this.total;
+      this.#moveTo(target);
+    }
+
+    #moveTo(target) {
       while (this.step < target) {
         const { from, to } = this.moves[this.step];
         this.towers[to].push(this.towers[from].pop());

@@ -68,6 +68,49 @@ test('任意の位置への移動と方向の切り替えでも状態が一致�
   }
 });
 
+test('最小の円盤を外すと2手分が1手分になり、枚数を戻すと元の盤面を復元する', () => {
+  for (let num = 3; num <= 8; num++) {
+    const hanoi = new Hanoi(num);
+    for (let step = 0; step <= hanoi.total; step++) {
+      hanoi.seek(step);
+      const before = hanoi.towers.map((tower) => [...tower]);
+      hanoi.setDiskCount(num - 1);
+      assert.equal(hanoi.step, Math.floor(step / 2));
+      assert.deepEqual(
+        hanoi.towers,
+        before.map((tower) => tower.filter((disk) => disk > 1).map((disk) => disk - 1))
+      );
+      hanoi.setDiskCount(num);
+      assert.equal(hanoi.step, step);
+      assert.deepEqual(hanoi.towers, before);
+    }
+  }
+});
+
+test('枚数を何度変えても、手数を指定し直すまでは同じ進捗を使う', () => {
+  const hanoi = new Hanoi(14);
+  for (const step of [0, 1, 8191, 8192, 16382, 16383]) {
+    hanoi.seek(step);
+    for (const num of [13, 7, 2, 3, 9, 14]) {
+      hanoi.setDiskCount(num);
+      assert.equal(hanoi.step, Math.floor(step / 2 ** (14 - num)));
+    }
+  }
+  hanoi.setDiskCount(3);
+  hanoi.seek(3);
+  hanoi.setDiskCount(4);
+  assert.equal(hanoi.step, 6);
+  hanoi.seek(7);
+  hanoi.setDiskCount(3);
+  assert.equal(hanoi.step, 3);
+  hanoi.setDiskCount(4);
+  assert.equal(hanoi.step, 7);
+  hanoi.setDiskCount(3);
+  hanoi.seek(4);
+  hanoi.setDiskCount(4);
+  assert.equal(hanoi.step, 9);
+});
+
 test('不正な枚数や手数は状態を壊さずに拒否する', () => {
   for (const num of [0, 1, 15, 2.5, NaN, Infinity, '3']) {
     assert.throws(() => new Hanoi(num), RangeError);
@@ -75,6 +118,10 @@ test('不正な枚数や手数は状態を壊さずに拒否する', () => {
   const hanoi = new Hanoi(3);
   hanoi.seek(4);
   const before = structuredClone(hanoi.towers);
+  assert.throws(() => hanoi.setDiskCount(1), RangeError);
+  assert.equal(hanoi.num, 3);
+  assert.equal(hanoi.step, 4);
+  assert.deepEqual(hanoi.towers, before);
   for (const target of [-1, 8, 0.5, NaN, Infinity, '2']) {
     assert.throws(() => hanoi.seek(target), RangeError);
     assert.equal(hanoi.step, 4);

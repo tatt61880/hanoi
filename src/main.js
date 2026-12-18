@@ -47,7 +47,7 @@
     buttonNext: 'button-next',
   });
 
-  let hanoi;
+  const hanoi = new app.Hanoi(12);
   let speed = 0;
   let pausedSpeed = 0;
   let frameId = null;
@@ -87,7 +87,8 @@
         elems.stepRange.value = hanoi.step;
       });
     });
-    reset(12);
+    drawBoard();
+    render();
   }
 
   function preventDisabledButtonZoom(event) {
@@ -102,20 +103,13 @@
     }
   }
 
-  function reset(num) {
-    cancelFrame();
-    speed = pausedSpeed = 0;
-    hanoi = new app.Hanoi(num);
-    elems.diskCount.textContent = num;
-    elems.stepRange.max = hanoi.total;
-    drawBoard();
-    render();
-  }
-
   function changeDisks(delta) {
     const num = hanoi.num + delta;
     if (num < app.Hanoi.minDisks || num > app.Hanoi.maxDisks) return;
-    reset(num);
+    hanoi.setDiskCount(num);
+    if (atLimit(speed)) pause();
+    drawBoard();
+    render();
   }
 
   function cancelFrame() {
@@ -125,13 +119,19 @@
     elapsed = 0;
   }
 
+  function atLimit(direction) {
+    return (direction < 0 && hanoi.step === 0) || (direction > 0 && hanoi.step === hanoi.total);
+  }
+
+  function resumeSpeed() {
+    // 枚数を減らして先頭・末尾に達しても、枚数を戻せば元の方向と速度で再開できる。
+    return atLimit(pausedSpeed) ? 0 : pausedSpeed;
+  }
+
   function setSpeed(nextSpeed) {
     cancelFrame();
     if (nextSpeed !== 0) pausedSpeed = 0;
-    speed = nextSpeed;
-    if ((speed < 0 && hanoi.step === 0) || (speed > 0 && hanoi.step === hanoi.total)) {
-      speed = 0;
-    }
+    speed = atLimit(nextSpeed) ? 0 : nextSpeed;
     updateControls();
     if (speed !== 0) frameId = window.requestAnimationFrame(animate);
   }
@@ -147,8 +147,9 @@
       pause();
       return;
     }
-    if (hanoi.step === hanoi.total && pausedSpeed === 0) seek(0);
-    setSpeed(pausedSpeed || 1);
+    const resume = resumeSpeed();
+    if (hanoi.step === hanoi.total && resume === 0) seek(0);
+    setSpeed(resume || 1);
   }
 
   function rewind() {
@@ -225,7 +226,8 @@
     elems.buttonNext.disabled = atEnd;
     elems.buttonSpeedDown.disabled = atStart || speed === -speedMax;
     elems.buttonSpeedUp.disabled = atEnd || speed === speedMax;
-    const reverse = (speed || pausedSpeed) < 0;
+    const resume = resumeSpeed();
+    const reverse = (speed || resume) < 0;
     const move = hanoi.moves[reverse ? hanoi.step - 1 : hanoi.step];
     if (move) {
       const from = reverse ? move.to : move.from;
@@ -236,7 +238,7 @@
     }
     let buttonText = '再生';
     let status = '停止中';
-    if (pausedSpeed !== 0) {
+    if (resume !== 0) {
       buttonText = '再開';
       status = '一時停止中';
     } else if (atEnd) {
@@ -284,6 +286,8 @@
   }
 
   function drawBoard() {
+    elems.diskCount.textContent = hanoi.num;
+    elems.stepRange.max = hanoi.total;
     elems.svg.replaceChildren();
     elemRings.length = 0;
     floorY = 20 + ringHeight * (hanoi.num + 1);
@@ -318,10 +322,12 @@
       elems.svg.appendChild(label);
     }
     for (let disk = hanoi.num; disk >= 1; disk--) {
+      // 最小の円盤を増減しても、同じ棒に残る円盤の色は変えない。
+      const rank = hanoi.num - disk;
       const ring = svgElement('rect', {
         width: barWidth + 2 * disk * ringWidthStep,
         height: ringHeight,
-        fill: colors[(disk - 1) % colors.length],
+        fill: colors[colors.length - 1 - (rank % colors.length)],
         'data-disk': disk,
       });
       const title = svgElement('title', {});
