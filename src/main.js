@@ -234,7 +234,7 @@
   }
 
   function fastForward() {
-    let nextSpeed = 2;
+    let nextSpeed = 1;
     if (speed > 0) nextSpeed = Math.min(speedMax, speed * 2);
     setSpeed(nextSpeed);
   }
