@@ -221,6 +221,21 @@ th {
   background-color: #e6eeff;
 }
 
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 0.3em;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  background-color: #f5f8ff;
+  border: 1px solid #b7ccec;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
 @media (width <= 360px) {
   #main,
   .help {

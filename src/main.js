@@ -7,6 +7,8 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const speedMax = 64;
   const moveDuration = 640;
+  const holdDelay = 350;
+  const repeatInterval = 140;
   const svgWidth = 480;
   const ringHeight = 10;
   const floorHeight = 10;
@@ -53,8 +55,10 @@
   let frameId = null;
   let lastTime = null;
   let elapsed = 0;
+  let hold = null;
   let floorY;
   const elemRings = [];
+  const shortcuts = new Map();
 
   window.addEventListener('DOMContentLoaded', init, { once: true });
 
@@ -64,23 +68,25 @@
       capture: true,
       passive: false,
     });
-    elems.buttonReload.addEventListener('click', () => seek(0));
-    elems.buttonScaleDown.addEventListener('click', () => changeDisks(-1));
-    elems.buttonScaleUp.addEventListener('click', () => changeDisks(1));
-    elems.buttonToggle.addEventListener('click', toggle);
-    elems.buttonSpeedDown.addEventListener('click', rewind);
-    elems.buttonSpeedUp.addEventListener('click', fastForward);
-    elems.buttonPrev.addEventListener('click', () => stepBy(-1));
-    elems.buttonNext.addEventListener('click', () => stepBy(1));
+    bindButton(elems.buttonReload, ['r', 'R'], () => seek(0), false);
+    bindButton(elems.buttonToggle, [' '], toggle, false);
+    bindButton(elems.buttonScaleDown, ['ArrowDown', '-'], () => changeDisks(-1));
+    bindButton(elems.buttonScaleUp, ['ArrowUp', '+'], () => changeDisks(1));
+    bindButton(elems.buttonSpeedDown, ['ArrowLeft'], rewind);
+    bindButton(elems.buttonSpeedUp, ['ArrowRight'], fastForward);
+    bindButton(elems.buttonPrev, [','], () => stepBy(-1));
+    bindButton(elems.buttonNext, ['.'], () => stepBy(1));
+    document.addEventListener('pointerdown', stopHold, true);
+    window.addEventListener('blur', stopHold);
     elems.stepRange.addEventListener('pointerdown', (event) => {
       if (event.button === 0 && event.isPrimary) pause();
     });
     elems.stepRange.addEventListener('input', () => seek(Number(elems.stepRange.value)));
     document.addEventListener('keydown', keydown);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) pause();
+      if (document.hidden) leavePage();
     });
-    window.addEventListener('pagehide', pause);
+    window.addEventListener('pagehide', leavePage);
     // 履歴移動時にブラウザがスライダーだけを復元する場合がある。
     window.addEventListener('pageshow', () => {
       window.requestAnimationFrame(() => {
@@ -89,6 +95,55 @@
     });
     drawBoard();
     render();
+  }
+
+  function leavePage() {
+    stopHold();
+    pause();
+  }
+
+  function stopHold() {
+    if (hold === null) return;
+    clearTimeout(hold.timer);
+    hold = null;
+  }
+
+  function bindButton(button, keys, action, repeatable = true) {
+    for (const key of keys) shortcuts.set(key, { button, action, repeatable });
+    let repeated = false;
+
+    button.addEventListener('click', (event) => {
+      // 長押し後に指を離したときのクリックは数えない。キー操作などのクリックは受け付ける。
+      if (repeated && event.detail !== 0) return;
+      action();
+    });
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !event.isPrimary || button.disabled) return;
+      repeated = false;
+      hold = { button, pointerId: event.pointerId, timer: repeatable ? setTimeout(repeat, holdDelay) : null };
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+      button.addEventListener(type, (event) => {
+        if (hold?.button === button && hold.pointerId === event.pointerId) stopHold();
+      });
+    }
+    // タッチ操作では暗黙のポインターキャプチャにより、外に出ても pointerleave が届かない。
+    button.addEventListener('pointermove', (event) => {
+      if (hold?.button !== button || hold.pointerId !== event.pointerId) return;
+      if (!button.contains(document.elementFromPoint(event.clientX, event.clientY))) stopHold();
+    });
+
+    function repeat() {
+      if (!button.disabled) {
+        repeated = true;
+        action();
+      }
+      if (button.disabled) {
+        stopHold();
+      } else {
+        hold.timer = setTimeout(repeat, repeatInterval);
+      }
+    }
   }
 
   function preventDisabledButtonZoom(event) {
@@ -191,7 +246,8 @@
   }
 
   function keydown(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) {
+    // JIS・US配列などで「+」を入力するためのShiftは許可する。
+    if (event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && event.key !== '+') || event.isComposing) {
       return;
     }
     if (
@@ -201,20 +257,12 @@
       return;
     }
 
-    const actions = {
-      ' ': toggle,
-      r: () => seek(0),
-      R: () => seek(0),
-      ArrowLeft: rewind,
-      ArrowRight: fastForward,
-      ArrowUp: () => changeDisks(1),
-      ArrowDown: () => changeDisks(-1),
-      ',': () => stepBy(-1),
-      '.': () => stepBy(1),
-    };
-    if (!Object.hasOwn(actions, event.key)) return;
+    const shortcut = shortcuts.get(event.key);
+    if (!shortcut) return;
     event.preventDefault();
-    if (!event.repeat) actions[event.key]();
+    const { button, action, repeatable } = shortcut;
+    if (button.disabled || (event.repeat && !repeatable)) return;
+    action();
   }
 
   function updateControls() {
