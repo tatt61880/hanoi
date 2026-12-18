@@ -47,6 +47,11 @@ h1 {
   padding: 12px 16px 16px;
 }
 
+.svg-defs {
+  position: absolute;
+  pointer-events: none;
+}
+
 .intro {
   margin: 0 0 16px;
   font-size: 0.9rem;
@@ -61,9 +66,12 @@ button {
   font-weight: 600;
   color: #214b8b;
   cursor: pointer;
+  user-select: none;
   background-color: #edf4ff;
   border: 1px solid #b7ccec;
   border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 button:disabled {
@@ -193,6 +201,11 @@ input:focus-visible,
 summary:focus-visible {
   outline: 3px solid #245abb;
   outline-offset: 3px;
+}
+
+/* クリック判定は固定し、描画だけを1px下げる。 */
+button:enabled:is(:active, .pressed) {
+  filter: url('#button-active-press');
 }
 
 .help p {

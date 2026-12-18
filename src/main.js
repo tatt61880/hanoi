@@ -56,6 +56,7 @@
   let lastTime = null;
   let elapsed = 0;
   let hold = null;
+  let pressedButton = null;
   let floorY;
   const elemRings = [];
   const shortcuts = new Map();
@@ -76,13 +77,18 @@
     bindButton(elems.buttonSpeedUp, ['ArrowRight'], fastForward);
     bindButton(elems.buttonPrev, [','], () => stepBy(-1));
     bindButton(elems.buttonNext, ['.'], () => stepBy(1));
-    document.addEventListener('pointerdown', stopHold, true);
-    window.addEventListener('blur', stopHold);
+    document.addEventListener('pointerdown', releaseInput, true);
+    // タッチのpointerdownをキャンセルすると、Safariでタップ時のclickが発生しない。
+    elems.main.addEventListener('mousedown', (event) => {
+      if (event.button === 0 && event.target.closest('button')) event.preventDefault();
+    });
+    window.addEventListener('blur', releaseInput);
     elems.stepRange.addEventListener('pointerdown', (event) => {
       if (event.button === 0 && event.isPrimary) pause();
     });
     elems.stepRange.addEventListener('input', () => seek(Number(elems.stepRange.value)));
     document.addEventListener('keydown', keydown);
+    document.addEventListener('keyup', releaseKey);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) leavePage();
     });
@@ -98,12 +104,23 @@
   }
 
   function leavePage() {
-    stopHold();
+    releaseInput();
     pause();
+  }
+
+  function releaseInput() {
+    stopHold();
+    releaseKey();
+  }
+
+  function releaseKey() {
+    pressedButton?.classList.remove('pressed');
+    pressedButton = null;
   }
 
   function stopHold() {
     if (hold === null) return;
+    hold.button.classList.remove('pressed');
     clearTimeout(hold.timer);
     hold = null;
   }
@@ -119,7 +136,10 @@
     });
     button.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || !event.isPrimary || button.disabled) return;
+      // スライダー操作後もボタンを押せば矢印キーを使えるようにする。
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       repeated = false;
+      button.classList.add('pressed');
       hold = { button, pointerId: event.pointerId, timer: repeatable ? setTimeout(repeat, holdDelay) : null };
     });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
@@ -252,7 +272,8 @@
     }
     if (
       event.target instanceof Element &&
-      event.target.closest('input, textarea, select, button, a, summary, [contenteditable]:not([contenteditable="false"])')
+      (event.target.closest('input, textarea, select, a, summary, [contenteditable]:not([contenteditable="false"])') ||
+        (event.key === ' ' && event.target.closest('button')))
     ) {
       return;
     }
@@ -262,6 +283,11 @@
     event.preventDefault();
     const { button, action, repeatable } = shortcut;
     if (button.disabled || (event.repeat && !repeatable)) return;
+    if (button !== pressedButton) {
+      releaseKey();
+      pressedButton = button;
+      button.classList.add('pressed');
+    }
     action();
   }
 

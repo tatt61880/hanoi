@@ -15,6 +15,14 @@
 </head>
 
 <body>
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="button-active-press" color-interpolation-filters="sRGB">
+        <fecolormatrix type="matrix" values="0.9 0 0 0 0  0 0.9 0 0 0  0 0 0.9 0 0  0 0 0 1 0" />
+        <feoffset dy="1" />
+      </filter>
+    </defs>
+  </svg>
   <main id="contents">
     <header class="page-header">
       <h1>ハノイの塔</h1>
@@ -78,7 +86,8 @@
         </tbody>
       </table>
       <p>早戻し・早送り、円盤の増減、1手ずつの操作は、キーでもボタンでも長押しできます。</p>
-      <p>ボタンやスライダーを選択している間は、その部品の標準操作が優先されます。ページを離れると再生は一時停止します。</p>
+      <p>スライダーを選択中は、矢印キーで手数を変更できます。<kbd>Tab</kbd> でボタンを選んだときは、<kbd>スペース</kbd> でそのボタンを押せます。</p>
+      <p>ページを離れると再生は一時停止します。</p>
     </details>
     <noscript><p>このページを使うには JavaScript を有効にしてください。</p></noscript>
   </main>
