@@ -200,22 +200,21 @@ button.primary {
   color: #52617b;
 }
 
+h2 {
+  padding: 10px 12px;
+  margin: 0;
+  font-size: 1.2rem;
+  color: #000055;
+  background-color: #e8edff;
+}
+
 .help {
-  padding: 0 16px 16px;
+  padding: 0 16px 6px;
   font-size: 0.9rem;
 }
 
-summary {
-  padding: 10px 0;
-  font-weight: 600;
-  color: #214b8b;
-  cursor: pointer;
-  border-top: 1px solid #dce5f2;
-}
-
 button:focus-visible,
-input:focus-visible,
-summary:focus-visible {
+input:focus-visible {
   outline: 3px solid #245abb;
   outline-offset: 3px;
 }

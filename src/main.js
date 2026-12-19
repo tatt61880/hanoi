@@ -294,7 +294,7 @@
     }
     if (
       event.target instanceof Element &&
-      (event.target.closest('input, textarea, select, a, summary, [contenteditable]:not([contenteditable="false"])') ||
+      (event.target.closest('input, textarea, select, a, [contenteditable]:not([contenteditable="false"])') ||
         (event.key === ' ' && event.target.closest('button')))
     ) {
       return;
