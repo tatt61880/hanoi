@@ -32,6 +32,7 @@
   ];
 
   const elems = new app.Elems({
+    pageTitle: 'page-title',
     main: 'main',
     svg: 'svg-board',
     diskCount: 'disk-count',
@@ -65,6 +66,7 @@
 
   function init() {
     elems.init();
+    setupHeader();
     elems.main.addEventListener('touchend', preventDisabledButtonZoom, {
       capture: true,
       passive: false,
@@ -101,6 +103,26 @@
     });
     drawBoard();
     render();
+  }
+
+  function setupHeader() {
+    const header = elems.pageTitle.closest('header');
+    // 文字の拡大でヘッダーが折り返しても、フォーカス先を隠さない。
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+    }).observe(header);
+
+    function updateTitleLink() {
+      elems.pageTitle.toggleAttribute('href', window.scrollY > 0);
+    }
+    updateTitleLink();
+    window.addEventListener('scroll', updateTitleLink);
+    window.addEventListener('pageshow', updateTitleLink);
+    elems.pageTitle.addEventListener('click', (event) => {
+      if (!elems.pageTitle.hasAttribute('href') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0 });
+    });
   }
 
   function leavePage() {
