@@ -6,7 +6,11 @@
     static maxDisks = 14;
     #progress = 0;
 
-    constructor(num) {
+    constructor(num, progress = 0) {
+      if (!Number.isFinite(progress) || progress < 0 || progress > 1) {
+        throw new RangeError('進捗が範囲外です。');
+      }
+      this.#progress = progress;
       this.setDiskCount(num);
     }
 
@@ -31,6 +35,10 @@
       // 1枚減らすと2k手目と2k+1手目がともにk手目になる。完了時は最後の盤面を使う。
       const step = Math.floor(this.#progress * (this.total + 1));
       this.#moveTo(Math.min(step, this.total));
+    }
+
+    get progress() {
+      return this.#progress;
     }
 
     get total() {

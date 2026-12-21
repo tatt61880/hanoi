@@ -128,3 +128,22 @@ test('不正な枚数や手数は状態を壊さずに拒否する', () => {
     assert.deepEqual(hanoi.towers, before);
   }
 });
+
+test('枚数を減らした状態から復元しても、元の枚数に戻せば減らす前の手数になる', () => {
+  for (const step of [0, 1, 12344, 12345, 16383]) {
+    const hanoi = new Hanoi(14);
+    hanoi.seek(step);
+    hanoi.setDiskCount(13);
+    const restored = new Hanoi(hanoi.num, hanoi.progress);
+    assert.equal(restored.step, hanoi.step);
+    assert.deepEqual(restored.towers, hanoi.towers);
+    restored.setDiskCount(14);
+    assert.equal(restored.step, step);
+  }
+});
+
+test('不正な進捗では盤面を復元しない', () => {
+  for (const progress of [-1, 1.1, NaN, Infinity, '0.5', null]) {
+    assert.throws(() => new Hanoi(3, progress), RangeError);
+  }
+});

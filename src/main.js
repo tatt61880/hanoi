@@ -50,9 +50,10 @@
     buttonNext: 'button-next',
   });
 
-  const hanoi = new app.Hanoi(12);
+  const saved = readPosition();
+  const hanoi = saved ? new app.Hanoi(saved.num, saved.progress) : new app.Hanoi(12);
   let speed = 0;
-  let pausedSpeed = 0;
+  let pausedSpeed = saved?.pausedSpeed ?? 0;
   let frameId = null;
   let lastTime = null;
   let elapsed = 0;
@@ -127,9 +128,35 @@
     });
   }
 
+  function readPosition() {
+    try {
+      if (performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
+      const saved = history.state?.hanoi;
+      if (!saved) return;
+      const { num, progress, pausedSpeed } = saved;
+      if (!Number.isInteger(num) || num < app.Hanoi.minDisks || num > app.Hanoi.maxDisks) return;
+      if (!Number.isFinite(progress) || progress < 0 || progress > 1) return;
+      if (
+        pausedSpeed !== 0 &&
+        (!Number.isInteger(pausedSpeed) || Math.abs(pausedSpeed) > speedMax || !Number.isInteger(Math.log2(Math.abs(pausedSpeed))))
+      )
+        return;
+      return saved;
+    } catch {
+      // 閲覧履歴を利用できない環境では初期状態を使う。
+    }
+  }
+
   function leavePage() {
     releaseInput();
     pause();
+    // 手数を丸めずに保存し、円盤の枚数を元に戻したときの位置も保つ。
+    try {
+      const position = { num: hanoi.num, progress: hanoi.progress, pausedSpeed };
+      history.replaceState({ ...history.state, hanoi: position }, '');
+    } catch {
+      // 履歴への書き込みが制限されていても一時停止は行う。
+    }
   }
 
   function releaseInput() {
