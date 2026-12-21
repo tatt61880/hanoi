@@ -45,6 +45,10 @@ npm test
 `npm run lint` は静的検査に加えて自動修正と整形も行います。
 [テスト](test/hanoi.test.cjs) では、2〜14枚の各手順を最初から最後まで往復し、ルールを守って最短手数で完成することと、元の状態に戻ることを確認します。
 
+## 作者欄のロゴ
+
+[X](https://about.x.com/ja/who-we-are/brand-toolkit)、[Bluesky](https://bsky.social/about/support/icons)、[GitHub](https://brand.github.com/foundations/logo) のロゴの権利は各社に帰属します。
+
 ## ライセンス
 
 [MIT License](LICENSE)
