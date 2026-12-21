@@ -321,7 +321,9 @@
     if (event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && event.key !== '+') || event.isComposing) {
       return;
     }
+    if (event.target === elems.stepRange && event.key.startsWith('Arrow')) return;
     if (
+      event.target !== elems.stepRange &&
       event.target instanceof Element &&
       (event.target.closest('input, textarea, select, a, [contenteditable]:not([contenteditable="false"])') ||
         (event.key === ' ' && event.target.closest('button')))
