@@ -85,6 +85,8 @@
       if (event.button === 0 && event.target.closest('button')) event.preventDefault();
     });
     window.addEventListener('blur', releaseInput);
+    window.addEventListener('orientationchange', releaseInput);
+    screen.orientation?.addEventListener('change', releaseInput);
     elems.stepRange.addEventListener('pointerdown', (event) => {
       if (event.button === 0 && event.isPrimary) pause();
     });
@@ -149,35 +151,35 @@
 
   function bindButton(button, keys, action, repeatable = true) {
     for (const key of keys) shortcuts.set(key, { button, action, repeatable });
-    let repeated = false;
+    let allowClick = false;
 
     button.addEventListener('click', (event) => {
-      // 長押し後に指を離したときのクリックは数えない。キー操作などのクリックは受け付ける。
-      if (repeated && event.detail !== 0) return;
+      // 回転やキャンセルの後に届いたクリックでは操作しない。キー操作などは受け付ける。
+      if (event.detail !== 0 && !allowClick) return;
+      allowClick = false;
       action();
     });
     button.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || !event.isPrimary || button.disabled) return;
+      if (event.button !== 0 || button.disabled) return;
       // スライダー操作後もボタンを押せば矢印キーを使えるようにする。
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      repeated = false;
+      allowClick = false;
+      button.setPointerCapture(event.pointerId);
       button.classList.add('pressed');
-      hold = { button, pointerId: event.pointerId, timer: repeatable ? setTimeout(repeat, holdDelay) : null };
+      hold = { button, pointerId: event.pointerId, repeated: false, timer: repeatable ? setTimeout(repeat, holdDelay) : null };
     });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       button.addEventListener(type, (event) => {
-        if (hold?.button === button && hold.pointerId === event.pointerId) stopHold();
+        if (hold?.button !== button || hold.pointerId !== event.pointerId) return;
+        allowClick =
+          event.type === 'pointerup' && !hold.repeated && button.contains(document.elementFromPoint(event.clientX, event.clientY));
+        stopHold();
       });
     }
-    // タッチ操作では暗黙のポインターキャプチャにより、外に出ても pointerleave が届かない。
-    button.addEventListener('pointermove', (event) => {
-      if (hold?.button !== button || hold.pointerId !== event.pointerId) return;
-      if (!button.contains(document.elementFromPoint(event.clientX, event.clientY))) stopHold();
-    });
 
     function repeat() {
       if (!button.disabled) {
-        repeated = true;
+        hold.repeated = true;
         action();
       }
       if (button.disabled) {
@@ -304,7 +306,7 @@
     if (!shortcut) return;
     event.preventDefault();
     const { button, action, repeatable } = shortcut;
-    if (button.disabled || (event.repeat && !repeatable)) return;
+    if (button.disabled || (event.repeat && (!repeatable || pressedButton !== button))) return;
     if (button !== pressedButton) {
       releaseKey();
       pressedButton = button;

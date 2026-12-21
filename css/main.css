@@ -82,6 +82,7 @@ button {
   font: inherit;
   font-weight: 600;
   color: #214b8b;
+  touch-action: pinch-zoom;
   cursor: pointer;
   user-select: none;
   background-color: #edf4ff;
