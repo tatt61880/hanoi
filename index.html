@@ -54,9 +54,19 @@
       <p id="move-info">次の手を表示します。</p>
 
       <div class="playback-controls" role="group" aria-label="再生の操作">
-        <button id="button-speeddown" type="button" tabindex="-1">早戻し</button>
+        <button id="button-speeddown" type="button" tabindex="-1">
+          <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+            <path fill="currentColor" d="M8 0 0 7l8 7ZM18 0l-8 7 8 7Z"/>
+          </svg>
+          早戻し
+        </button>
         <button id="button-toggle" class="primary" type="button" tabindex="-1">再生</button>
-        <button id="button-speedup" type="button" tabindex="-1">早送り</button>
+        <button id="button-speedup" type="button" tabindex="-1">
+          早送り
+          <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+            <path fill="currentColor" d="M0 0l8 7-8 7ZM10 0l8 7-8 7Z"/>
+          </svg>
+        </button>
       </div>
       <div class="step-controls" role="group" aria-label="1手ずつの操作">
         <button id="button-prev" type="button" tabindex="-1">1手戻す</button>

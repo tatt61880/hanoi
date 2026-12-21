@@ -367,7 +367,7 @@
     let status = '停止中';
     if (resume !== 0) {
       buttonText = '再開';
-      status = '一時停止中';
+      status = `一時停止中（${resume < 0 ? '早戻し' : '早送り'}${Math.abs(resume)}倍速）`;
     } else if (atEnd) {
       buttonText = 'もう一度';
       status = '完了';

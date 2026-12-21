@@ -190,6 +190,32 @@ button.primary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.playback-controls button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 4px;
+}
+
+.playback-controls svg {
+  pointer-events: none;
+}
+
+/* 一時停止時に方向と倍率が加わっても、スライダーの位置を変えない。 */
+@media (width <= 420px) {
+  .progress-heading {
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  #speed-info {
+    text-align: right;
+  }
+}
+
 .step-controls {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 8px;
