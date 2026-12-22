@@ -24,8 +24,10 @@
     return (560 + x * k).toFixed(2) + ',' + (536 - eyeHeight + (eyeHeight - y) * k).toFixed(2);
   }
 
+  // AtCoderの実力差400での勝率比にちなみ、1段上がるごとに体積を1/6にする。
+  const ratio = Math.cbrt(1 / 6);
   function unit(disk) {
-    return 100 * 0.55 ** (3 - disk);
+    return 100 * ratio ** (3 - disk);
   }
 
   function ease(t) {
