@@ -33,6 +33,7 @@
 
   const elems = new app.Elems({
     pageTitle: 'page-title',
+    author: 'author-hanoi',
     main: 'main',
     svg: 'svg-board',
     diskCount: 'disk-count',
@@ -303,6 +304,12 @@
 
   function animate(time) {
     frameId = null;
+    // 隠し芸を見ている間は、速度と手の途中までの経過時間を保つ。
+    if (elems.author.open) {
+      lastTime = null;
+      frameId = window.requestAnimationFrame(animate);
+      return;
+    }
     if (lastTime !== null) elapsed += (time - lastTime) * Math.abs(speed);
     lastTime = time;
     const moves = Math.floor(elapsed / moveDuration);
@@ -319,6 +326,10 @@
   function keydown(event) {
     // JIS・US配列などで「+」を入力するためのShiftは許可する。
     if (event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && event.key !== '+') || event.isComposing) {
+      return;
+    }
+    if (elems.author.open) {
+      if (event.key.startsWith('Arrow')) event.preventDefault();
       return;
     }
     if (event.target === elems.stepRange && event.key.startsWith('Arrow')) return;

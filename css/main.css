@@ -321,6 +321,54 @@ footer {
 
 .profile-icon {
   grid-row: span 2;
+  padding: 0;
+  touch-action: manipulation;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.profile-icon img {
+  display: block;
+}
+
+#author-hanoi {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  border: none;
+}
+
+#author-hanoi::backdrop {
+  background: transparent;
+}
+
+#author-hanoi button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  touch-action: manipulation;
+  outline-offset: -4px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  filter: none;
+}
+
+#author-hanoi.from-pointer button {
+  outline: none;
+}
+
+#author-hanoi svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .profile-name {
