@@ -17,11 +17,13 @@
   const sides = ['', '#00ac0a', '#02acad', '#4074ad'];
   const inks = ['', '#004800', '#26358b', '#030371'];
   const transition = 0.31;
+  // 原画の青い頭の幅と足元に合わせたSVG上の画像サイズ、塔の中心までの距離、上端の位置。
+  const portrait = { size: 392, offsetX: 210, y: 184, fade: 0.14 };
   const settle = 0.105;
 
-  function project(x, y, z) {
-    const k = distance / (distance - z);
-    return (560 + x * k).toFixed(2) + ',' + (536 - eyeHeight + (eyeHeight - y) * k).toFixed(2);
+  function project(x, y, z, cameraX = 0, depth = distance) {
+    const k = depth / (depth - z);
+    return (560 + cameraX + (x - cameraX) * k).toFixed(2) + ',' + (536 - eyeHeight + (eyeHeight - y) * k).toFixed(2);
   }
 
   // AtCoderの実力差400での勝率比にちなみ、1段上がるごとに体積を1/6にする。
@@ -72,7 +74,8 @@
   }
   const moves = choreography();
   const end = moves[moves.length - 1].landing;
-  const duration = transition * 2 + end + 0.68;
+  const finish = end + 0.68;
+  const duration = transition * 2 + finish;
 
   function add(parent, tag, attr = {}) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -146,10 +149,13 @@
     const plates = path('#bbbb5d', 0.4);
     const eyes = path(ink, 0);
     const mouth = path('none', 1.45);
-    return (at, gaze, up, lift = 0, roll = 0, squash = 0) => {
+    return (at, closeUp, gaze, up, lift = 0, roll = 0, squash = 0) => {
       // AからCにかけて少しずつこちらへ向き直り、Cではカメラから見て約45度にする。
       const turn = ease((at.x - centers[0]) / (centers[2] - centers[0]));
-      const yaw = 0.817 - (Math.PI / 12) * turn + 0.12 * gaze * lift;
+      // 原画との切り替え中は、積み重なった3体の正面から45度の向きで映す。
+      const cameraX = at.x * closeUp;
+      const depth = mix(distance, 1060, closeUp);
+      const yaw = mix(0.817 - (Math.PI / 12) * turn, Math.PI / 4, closeUp) + 0.12 * gaze * lift;
       const c = Math.cos(yaw);
       const sn = Math.sin(yaw);
       const cr = Math.cos(roll);
@@ -157,20 +163,23 @@
       const height = s * (1 - 0.085 * squash);
       function p(x, y, z = 0.5) {
         const r = s * (x * c + z * sn);
-        return project(at.x + r * cr + y * height * sr, at.y + y * height * cr - r * sr, s * (z * c - x * sn));
+        return project(at.x + r * cr + y * height * sr, at.y + y * height * cr - r * sr, s * (z * c - x * sn), cameraX, depth);
       }
       // カメラの高さをモデル座標に戻す。見下ろすときだけ上面、見上げるときだけ底面を出す。
-      const level = ((eyeHeight - at.y) * cr - at.x * sr) / height;
+      const level = ((eyeHeight - at.y) * cr + (cameraX - at.x) * sr) / height;
       const horizontal = (a, b, y) => polygon(p(a, y, -0.5), p(b, y, -0.5), p(b, y), p(a, y));
       const side = (x, y) => polygon(p(x, y, -0.5), p(x, y), p(x, y + 1), p(x, y + 1, -0.5));
       const wings = level < 1 ? horizontal(-1.5, -0.5, 1) + horizontal(0.5, 1.5, 1) : '';
       const underside = wings + (level < 0 ? horizontal(-0.5, 0.5, 0) : '');
-      const hand = 0.97 + 0.44 * lift;
-      const reach = 1 - Math.sqrt(1 + 0.29 ** 2 - (hand - 0.68) ** 2);
-      farArm(polygon(p(0.68, 1), p(0.68, 1, 0.18), p(hand, reach, 0.18), p(hand, reach)));
+      // 原画の腕の傾きから、跳ぶ前の構えに移る。
+      const shoulder = mix(0.68, 0.5, closeUp);
+      const rest = mix(0.97, 0.92, closeUp);
+      const hand = rest + 0.44 * lift;
+      const reach = 1 - Math.sqrt(1 + (rest - shoulder) ** 2 - (hand - shoulder) ** 2);
+      farArm(polygon(p(shoulder, 1), p(shoulder, 1, 0.18), p(hand, reach, 0.18), p(hand, reach)));
       bottom(underside);
       stem(side(-0.5, 0));
-      nearArm(polygon(p(-0.68, 1), p(-0.68, 1, 0.18), p(-hand, reach, 0.18), p(-hand, reach)));
+      nearArm(polygon(p(-shoulder, 1), p(-shoulder, 1, 0.18), p(-hand, reach, 0.18), p(-hand, reach)));
       head(side(-1.5, 1));
       top(level > 2 ? horizontal(-1.5, 1.5, 2) : '');
       face(polygon(p(-1.5, 2), p(1.5, 2), p(1.5, 1), p(0.5, 1), p(0.5, 0), p(-0.5, 0), p(-0.5, 1), p(-1.5, 1)));
@@ -185,8 +194,9 @@
   }
 
   function makeScene(group) {
-    const steps = board(group);
-    const shadows = centers.map((x) => add(group, 'ellipse', { cx: 560 + x, cy: 538, fill: '#603f08', opacity: 0.22 }));
+    const floor = add(group, 'g');
+    const steps = board(floor);
+    const shadows = centers.map((x) => add(floor, 'ellipse', { cx: 560 + x, cy: 538, fill: '#603f08', opacity: 0.22 }));
     const actors = [3, 2, 1].map((id) => [id, character(group, id)]);
     const stars = add(group, 'g', { fill: '#ffb11b' });
     for (const [x, y] of [
@@ -197,7 +207,8 @@
     ]) {
       add(stars, 'path', { d: 'M0 -28Q3 -3 28 0Q3 3 0 28Q-3 3 -28 0Q-3 -3 0 -28Z', transform: 'translate(' + x + ' ' + y + ')' });
     }
-    return (t) => {
+    return (t, closeUp) => {
+      floor.setAttribute('opacity', ease(Math.min(t, finish - t) / moves[0].start));
       const count = moves.filter((m) => t >= m.landing).length;
       const { disk, before, to, start, takeoff, apex, peak, landing } =
         moves.find((m) => t < m.landing + settle) || moves[moves.length - 1];
@@ -221,8 +232,8 @@
       });
       for (const [id, render] of actors) {
         const at = pos[id];
-        if (id === disk) render(at, dir * lift, 0, lift, dir * 0.12 * Math.sin(2 * Math.PI * u), load + land);
-        else render(at, Math.max(-1, Math.min(1, (x - at.x) / 140)) * lift, ease((y - at.y) / 180) * lift);
+        if (id === disk) render(at, closeUp, dir * lift, 0, lift, dir * 0.12 * Math.sin(2 * Math.PI * u), load + land);
+        else render(at, closeUp, Math.max(-1, Math.min(1, (x - at.x) / 140)) * lift, ease((y - at.y) / 180) * lift);
       }
       const cheer = ease((t - end - 0.05) / 0.58);
       stars.setAttribute('opacity', Math.sin(Math.PI * cheer));
@@ -235,7 +246,7 @@
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduced = motion.matches;
     const rect = icon.getBoundingClientRect();
-    const initial = rect.width / 400;
+    const initial = rect.width / portrait.size;
     const width = window.innerWidth;
     const height = window.innerHeight;
     const zoom = Math.min(0.7, (width - 8) / 1120, (height - 8) / 740);
@@ -250,7 +261,7 @@
     const group = add(svg, 'g');
     const scene = add(group, 'g');
     const draw = makeScene(scene);
-    const image = add(group, 'image', { href: icon.src, width: 400, height: 400, y: 166 });
+    const image = add(group, 'image', { href: icon.src, width: portrait.size, height: portrait.size, y: portrait.y });
     icon.style.visibility = 'hidden';
     stage.addEventListener('click', stop, { signal });
     stage.addEventListener('cancel', stop, { signal });
@@ -283,18 +294,22 @@
         stop();
         return;
       }
-      const amount = reduced ? 1 : ease(Math.min(elapsed, duration - elapsed) / transition);
+      // 原画と立体を同じ視点で重ね、その後にカメラを台の中央へ引く。
+      const edge = reduced ? transition : Math.min(elapsed, duration - elapsed);
+      const amount = ease(edge / transition);
+      const reveal = ease(edge / portrait.fade);
+      const closeUp = 1 - ease((edge - portrait.fade) / (transition - portrait.fade));
       // 左の塔からスタートし、右に完成した3体をまとめて作者欄に戻す。
-      const column = 560 + (elapsed < duration / 2 ? centers[0] : centers[2]);
+      const imageX = 560 + (elapsed < duration / 2 ? centers[0] : centers[2]) - portrait.offsetX;
       const scale = mix(initial, zoom, amount);
-      const left = mix(rect.left - (column - 200) * initial, (width - 1120 * zoom) / 2, amount);
-      const top = mix(rect.top - 166 * initial, (height - 740 * zoom) / 2, amount);
-      stage.style.backgroundColor = `rgb(255 255 255 / ${amount})`;
+      const left = mix(rect.left - imageX * initial, (width - 1120 * zoom) / 2, amount);
+      const top = mix(rect.top - portrait.y * initial, (height - 740 * zoom) / 2, amount);
+      stage.style.backgroundColor = `rgb(255 255 255 / ${reveal})`;
       group.setAttribute('transform', `translate(${left} ${top}) scale(${scale})`);
-      scene.setAttribute('opacity', amount);
-      image.setAttribute('x', column - 200);
-      image.setAttribute('opacity', 1 - amount);
-      draw(reduced ? end + 0.33 : elapsed - transition);
+      scene.setAttribute('opacity', ease((2 * edge) / portrait.fade));
+      image.setAttribute('x', imageX);
+      image.setAttribute('opacity', 1 - reveal);
+      draw(reduced ? end + 0.33 : elapsed - transition, closeUp);
       if (reduced) frame = setTimeout(stop, 1300);
       else frame = requestAnimationFrame(tick);
     }
