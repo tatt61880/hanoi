@@ -135,8 +135,9 @@
       const el = add(body, 'path', { fill, 'stroke-width': s * 0.032 * weight });
       return (d) => el.setAttribute('d', d);
     }
-    const farArm = path('#8a8940', 0.4);
+    // ジャンプを見上げるときは、奥の腕も頭の下面より手前に来る。
     const bottom = path(sides[disk]);
+    const farArm = path('#8a8940', 0.4);
     const stem = path(sides[disk]);
     const nearArm = path('#ffff8a', 0.4);
     const head = path(sides[disk]);
