@@ -321,6 +321,7 @@ footer {
 
 .profile-icon {
   grid-row: span 2;
+  width: 100px;
   padding: 0;
   touch-action: manipulation;
   background: transparent;
@@ -330,6 +331,8 @@ footer {
 
 .profile-icon img {
   display: block;
+  width: 100%;
+  height: auto;
 }
 
 #author-hanoi {
@@ -442,6 +445,7 @@ footer {
   .profile-icon {
     grid-row: auto;
     justify-self: end;
+    width: 56px;
   }
 
   .profile-links {
