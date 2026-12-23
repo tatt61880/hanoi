@@ -1,13 +1,14 @@
 (function () {
   'use strict';
 
-  const button = document.querySelector('.profile-icon');
-  const icon = button.querySelector('img');
+  const logo = document.getElementById('tower-icon');
   const stage = document.getElementById('author-hanoi');
   const svg = stage.querySelector('svg');
   if (!stage.showModal) return;
-  button.disabled = false;
-  button.addEventListener('click', play);
+  for (const button of [logo, document.querySelector('.profile-icon')]) {
+    button.disabled = false;
+    button.addEventListener('click', play);
+  }
 
   // 台の中央を原点とし、右がX、上がY、手前がZ。台も3体も同じカメラで透視投影する。
   const eyeHeight = 312;
@@ -75,7 +76,7 @@
   const moves = choreography();
   const end = moves[moves.length - 1].landing;
   const finish = end + 0.68;
-  const duration = transition * 2 + finish;
+  const authorDuration = transition * 2 + finish;
 
   function add(parent, tag, attr = {}) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -241,12 +242,101 @@
     };
   }
 
+  // 元のアイコンの10枚のうち、上の3枚だけを動かす。本編の手順のBとCを交換して隣をゴールにする。
+  function logoScene(group) {
+    const palette = ['#e60012', '#f39800', '#fff100', '#8fc31f', '#009944', '#009e96', '#00a0e9', '#0068b7', '#1d2088', '#920783'];
+    const unit = 27;
+    const row = (level) => 530 - unit * (level + 1);
+    const peg = [206, 914, 560];
+    const base = add(group, 'g');
+    const extras = add(group, 'g');
+    const gold = '#a98700';
+    for (const [i, x] of peg.entries()) {
+      const parent = i ? extras : base;
+      add(parent, 'rect', { x: x - unit * 6, y: 530, width: unit * 12, height: unit, fill: gold });
+      add(parent, 'rect', { x: x - unit / 2, y: row(10), width: unit, height: unit * 11, fill: gold });
+      const label = add(extras, 'text', {
+        x,
+        y: 622,
+        fill: '#425479',
+        'text-anchor': 'middle',
+        'font-family': 'system-ui, sans-serif',
+        'font-weight': 700,
+        'font-size': 42,
+      });
+      label.textContent = 'ACB'[i];
+    }
+    const disks = palette.map((fill, i) => {
+      const width = (i + 2) * unit;
+      return add(group, 'rect', { x: -width / 2, width, height: unit, fill });
+    });
+    const puzzle = new window.app.Hanoi(3);
+    const dots = puzzle.moves.map(({ disk }, i) => {
+      const x = 560 + 76 * (i - 3);
+      const dot = add(extras, 'circle', { cx: x, cy: 688, r: 28 });
+      const label = add(extras, 'text', {
+        x,
+        y: 699,
+        'text-anchor': 'middle',
+        'font-family': 'system-ui, sans-serif',
+        'font-weight': 700,
+        'font-size': 34,
+      });
+      label.textContent = i + 1;
+      return (count) => {
+        dot.setAttribute('fill', i < count ? palette[disk - 1] : '#e8eff8');
+        label.setAttribute('fill', i < count && disk === 1 ? '#fff' : '#273958');
+      };
+    });
+    const offset = [7, 0, 0];
+    return (t) => {
+      const progress = Math.max(0, (t - 0.54) / 0.69);
+      const step = Math.min(puzzle.total, Math.floor(progress));
+      const u = progress - step;
+      puzzle.seek(step);
+      const move = puzzle.moves[step];
+      // 完成後は上の3枚をまとめて戻し、原画と同じ形で縮小する。
+      const back = ease((t - 5.95) / 0.59);
+      extras.setAttribute('opacity', ease(t / 0.32) * (1 - ease((t - 6.29) / 0.27)));
+      dots.forEach((update) => update(step + (u >= 0.94 ? 1 : 0)));
+      const positions = [];
+      puzzle.towers.forEach((stack, i) => {
+        stack.forEach((disk, j) => {
+          const level = j + offset[i];
+          let x = peg[i];
+          let y = row(level);
+          if (move?.disk === disk) {
+            // 垂直に持ち上げて棒を完全に抜いてから、水平移動と降下を行う。
+            const toY = row(offset[move.to] + puzzle.towers[move.to].length);
+            const travel = ease((u - 0.29) / 0.36);
+            x = mix(x, peg[move.to], travel);
+            y = mix(mix(y, 151, ease(u / 0.29)), toY, ease((u - 0.65) / 0.29)) - 18 * Math.sin(Math.PI * travel);
+          } else if (back > 0) {
+            const travel = ease((back - 0.32) / 0.36);
+            x = mix(x, peg[0], travel);
+            y = mix(mix(y, row(12 + j), ease(back / 0.32)), row(10 - disk), ease((back - 0.68) / 0.32));
+          }
+          positions[disk - 1] = [x, y];
+        });
+      });
+      disks.forEach((disk, i) => {
+        const [x, y] = positions[i] || [peg[0], row(9 - i)];
+        disk.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+      });
+    };
+  }
+
   function play(event) {
     if (stage.open) return;
+    const isLogo = event.currentTarget === logo;
+    const icon = event.currentTarget.querySelector('img');
+    const duration = isLogo ? 6.92 : authorDuration;
+    const source = isLogo ? { size: 324, y: 233, offsetX: 162, fade: 0.14 } : portrait;
+    stage.setAttribute('aria-label', isLogo ? '上の3枚を隣の棒に移すハノイの塔' : 'Tattのハノイの塔');
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduced = motion.matches;
     const rect = icon.getBoundingClientRect();
-    const initial = rect.width / portrait.size;
+    const initial = rect.width / source.size;
     const width = window.innerWidth;
     const height = window.innerHeight;
     const zoom = Math.min(0.7, (width - 8) / 1120, (height - 8) / 740);
@@ -260,8 +350,8 @@
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     const group = add(svg, 'g');
     const scene = add(group, 'g');
-    const draw = makeScene(scene);
-    const image = add(group, 'image', { href: icon.src, width: portrait.size, height: portrait.size, y: portrait.y });
+    const draw = isLogo ? logoScene(scene) : makeScene(scene);
+    const image = add(group, 'image', { href: icon.src, width: source.size, height: source.size, y: source.y });
     icon.style.visibility = 'hidden';
     stage.addEventListener('click', stop, { signal });
     stage.addEventListener('cancel', stop, { signal });
@@ -297,19 +387,19 @@
       // 原画と立体を同じ視点で重ね、その後にカメラを台の中央へ引く。
       const edge = reduced ? transition : Math.min(elapsed, duration - elapsed);
       const amount = ease(edge / transition);
-      const reveal = ease(edge / portrait.fade);
-      const closeUp = 1 - ease((edge - portrait.fade) / (transition - portrait.fade));
+      const reveal = ease(edge / source.fade);
+      const closeUp = 1 - ease((edge - source.fade) / (transition - source.fade));
       // 左の塔からスタートし、右に完成した3体をまとめて作者欄に戻す。
-      const imageX = 560 + (elapsed < duration / 2 ? centers[0] : centers[2]) - portrait.offsetX;
+      const imageX = 560 + (isLogo || elapsed < duration / 2 ? centers[0] : centers[2]) - source.offsetX;
       const scale = mix(initial, zoom, amount);
       const left = mix(rect.left - imageX * initial, (width - 1120 * zoom) / 2, amount);
-      const top = mix(rect.top - portrait.y * initial, (height - 740 * zoom) / 2, amount);
+      const top = mix(rect.top - source.y * initial, (height - 740 * zoom) / 2, amount);
       stage.style.backgroundColor = `rgb(255 255 255 / ${reveal})`;
       group.setAttribute('transform', `translate(${left} ${top}) scale(${scale})`);
-      scene.setAttribute('opacity', ease((2 * edge) / portrait.fade));
+      scene.setAttribute('opacity', ease((2 * edge) / source.fade));
       image.setAttribute('x', imageX);
       image.setAttribute('opacity', 1 - reveal);
-      draw(reduced ? end + 0.33 : elapsed - transition, closeUp);
+      draw(reduced ? (isLogo ? 5.62 : end + 0.33) : elapsed - transition, closeUp);
       if (reduced) frame = setTimeout(stop, 1300);
       else frame = requestAnimationFrame(tick);
     }

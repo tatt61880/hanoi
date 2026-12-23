@@ -32,7 +32,19 @@ body {
   background-color: #c0cbff;
 }
 
+#tower-icon {
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  outline-offset: -3px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
 .page-header img {
+  display: block;
   background-color: #ffffff;
 }
 
