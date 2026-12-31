@@ -8,10 +8,7 @@ function checkTowers(hanoi) {
   assert.equal(new Set(disks).size, hanoi.num);
   for (const tower of hanoi.towers) {
     for (let i = 1; i < tower.length; i++) {
-      assert.ok(
-        tower[i - 1] > tower[i],
-        '大きい円盤を小さい円盤の上に置かない'
-      );
+      assert.ok(tower[i - 1] > tower[i], '大きい円盤を小さい円盤の上に置かない');
     }
   }
 }
@@ -27,9 +24,7 @@ for (let num = 2; num <= 14; num++) {
       hanoi.seek(step);
       checkTowers(hanoi);
       // 1手では一番上の円盤1枚だけが別の棒へ移る。
-      const changed = before.map(
-        (tower, i) => tower.length - hanoi.towers[i].length
-      );
+      const changed = before.map((tower, i) => tower.length - hanoi.towers[i].length);
       assert.deepEqual([...changed].sort(), [-1, 0, 1]);
       const from = changed.indexOf(1);
       const to = changed.indexOf(-1);
@@ -49,9 +44,7 @@ for (let num = 2; num <= 14; num++) {
 
 test('任意の位置への移動と方向の切り替えでも状態が一致する', () => {
   const hanoi = new Hanoi(14);
-  for (const target of [
-    8191, 1, 16383, 12000, 12000, 17, 8192, 0, 16382, 4095,
-  ]) {
+  for (const target of [8191, 1, 16383, 12000, 12000, 17, 8192, 0, 16382, 4095]) {
     hanoi.seek(target);
     checkTowers(hanoi);
     const expected = [[], [], []];
@@ -78,7 +71,7 @@ test('最小の円盤を外すと2手分が1手分になり、枚数を戻すと
       assert.equal(hanoi.step, Math.floor(step / 2));
       assert.deepEqual(
         hanoi.towers,
-        before.map((tower) => tower.filter((disk) => disk > 1).map((disk) => disk - 1))
+        before.map((tower) => tower.filter((disk) => disk > 1).map((disk) => disk - 1)),
       );
       hanoi.setDiskCount(num);
       assert.equal(hanoi.step, step);
