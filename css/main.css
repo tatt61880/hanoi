@@ -369,6 +369,15 @@ footer {
   color: #172849;
 }
 
+#author-heading {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
 .profile {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
