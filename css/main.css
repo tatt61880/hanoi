@@ -287,9 +287,13 @@ button.primary {
 }
 
 h2 {
-  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
   color: #000055;
   background-color: #e8edff;
 }
@@ -367,15 +371,6 @@ kbd {
 
 footer {
   color: #172849;
-}
-
-#author-heading {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 10px;
-  font-size: 1.125rem;
-  line-height: 1.5;
 }
 
 .profile {
